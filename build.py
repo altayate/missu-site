@@ -31,7 +31,8 @@ def render(slug, title, description, content, missing=False):
     content = content.replace("{{developer}}", esc(CONFIG["developer"])).replace("{{email}}", esc(CONFIG["email"]))
     content = content.replace("{{base}}", prefix)
     legal = slug in {"privacy", "terms"}
-    updated = date.fromisoformat(CONFIG["updated"]).strftime("%d %B %Y").lstrip("0")
+    updated_date = CONFIG.get("privacy_updated", CONFIG["updated"]) if slug == "privacy" else CONFIG["updated"]
+    updated = date.fromisoformat(updated_date).strftime("%d %B %Y").lstrip("0")
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -59,7 +60,7 @@ def render(slug, title, description, content, missing=False):
       <p class="eyebrow">{'OUR COMMITMENT TO YOU' if legal else 'LITTLE MOMENTS. JUST US.'}</p>
       <h1>{esc(title)}</h1>
       <p class="lede">{esc(description)}</p>
-      {f'<p class="updated">Effective and last updated: <time datetime="{CONFIG["updated"]}">{updated}</time></p>' if legal else ''}
+      {f'<p class="updated">Effective and last updated: <time datetime="{updated_date}">{updated}</time></p>' if legal else ''}
     </div>
     {content}
   </main>
@@ -131,7 +132,7 @@ def main():
     generated[OUT / "404.html"] = render("404", "A little lost?", "This page isn’t here, but we can get you back.", '<p><a class="button" href="{{base}}">Back to Miss-U</a></p>', missing=True)
     generated[OUT / ".nojekyll"] = ""
     generated[OUT / "robots.txt"] = f'User-agent: *\nAllow: /\nSitemap: {CONFIG["url"]}sitemap.xml\n'
-    urls = "".join(f'<url><loc>{CONFIG["url"]}{slug + "/" if slug else ""}</loc><lastmod>{CONFIG["updated"]}</lastmod></url>' for slug in PAGES)
+    urls = "".join(f'<url><loc>{CONFIG["url"]}{slug + "/" if slug else ""}</loc><lastmod>{CONFIG.get("privacy_updated", CONFIG["updated"]) if slug == "privacy" else CONFIG["updated"]}</lastmod></url>' for slug in PAGES)
     generated[OUT / "sitemap.xml"] = f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n'
     generated[OUT / "assets" / "style.css"] = (ROOT / "assets" / "style.css").read_text()
     for path, markup in generated.items():
